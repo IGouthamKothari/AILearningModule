@@ -1,0 +1,89 @@
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String   @unique
+  name      String?
+  role      String   // "MENTOR" | "STUDENT"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  password  String
+
+  modulesCreated Module[]
+  assignments    Assignment[]
+  profile        StudentProfile?
+}
+
+model StudentProfile {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  traits    String   // JSON: learning patterns, etc.
+}
+
+model Module {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  title        String
+  description  String
+  concepts     String   // JSON list of concepts
+  promptConfig String   // JSON: system prompt, strictness, etc.
+  
+  durationDays Int?     // Number of days allowed to complete
+  deadline     DateTime? // Absolute deadline
+  
+  creatorId    String
+  creator      User     @relation(fields: [creatorId], references: [id])
+  
+  assignments Assignment[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Assignment {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id])
+  moduleId  String
+  module    Module   @relation(fields: [moduleId], references: [id])
+  startedAt DateTime? // When the student started the assignment
+
+  status    String   // "ASSIGNED", "IN_PROGRESS", "COMPLETED", "PENDING_APPROVAL"
+  
+  evaluation EvaluationReport?
+  chatHistory ChatMessage[]
+  mentorFeedback String?  // Feedback from mentor if redo is requested
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ChatMessage {
+  id           String     @id @default(auto()) @map("_id") @db.ObjectId
+  assignmentId String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id])
+  
+  role         String     // "user" | "assistant"
+  content      String     // SQLite TEXT supports unlimited length
+  type         String     @default("text") // "text" | "image"
+  
+  createdAt    DateTime   @default(now())
+}
+
+model EvaluationReport {
+  id           String     @id @default(auto()) @map("_id") @db.ObjectId
+  assignmentId String     @unique
+  assignment   Assignment @relation(fields: [assignmentId], references: [id])
+  
+  score        Float?
+  details      String     // JSON: concept_scores, depth_level, weaknesses, strengths
+  confidence   Float?
+  
+  createdAt    DateTime   @default(now())
+}
