@@ -1,34 +1,38 @@
 'use client';
 
-import { useState, useActionState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { signIn } from 'next-auth/react';
 import Link from 'next/link';
+import { authenticate } from '@/app/actions/authenticate';
 
 export default function LoginPage() {
     const router = useRouter();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
+    const [isPending, setIsPending] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
+        setIsPending(true);
 
         try {
-            const result = await signIn('credentials', {
-                redirect: false,
-                email,
-                password,
-            });
+            const formData = new FormData();
+            formData.append('email', email);
+            formData.append('password', password);
+
+            const result = await authenticate(formData);
 
             if (result?.error) {
-                setError('Invalid email or password');
+                setError(result.error);
             } else {
                 router.push('/dashboard');
             }
         } catch (err) {
             setError('An error occurred. Please try again.');
+        } finally {
+            setIsPending(false);
         }
     };
 
@@ -62,9 +66,10 @@ export default function LoginPage() {
                     </div>
                     <button
                         type="submit"
-                        className="w-full rounded bg-blue-600 px-4 py-2 font-bold text-white hover:bg-blue-700 focus:outline-none"
+                        disabled={isPending}
+                        className="w-full rounded bg-blue-600 px-4 py-2 font-bold text-white hover:bg-blue-700 focus:outline-none disabled:opacity-50"
                     >
-                        Sign In
+                        {isPending ? 'Signing In...' : 'Sign In'}
                     </button>
                 </form>
                 <p className="mt-4 text-center text-sm text-gray-400">

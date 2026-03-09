@@ -8,14 +8,14 @@ export const authConfig = {
     callbacks: {
         authorized({ auth, request: { nextUrl } }) {
             const isLoggedIn = !!auth?.user;
-            const isOnDashboard = nextUrl.pathname.startsWith('/dashboard');
+            const isOnDashboard = nextUrl.pathname.includes('/dashboard');
             if (isOnDashboard) {
                 if (isLoggedIn) return true;
                 return false;
             } else if (isLoggedIn) {
-                if (nextUrl.pathname === '/login' || nextUrl.pathname === '/register') {
-                    const basePath = nextUrl.basePath || '';
-                    return Response.redirect(new URL(`${basePath}/dashboard`, nextUrl));
+                if (nextUrl.pathname.endsWith('/login') || nextUrl.pathname.endsWith('/register')) {
+                    // NextJs basePath handles the prefix automatically in URL construction
+                    return Response.redirect(new URL(`/ai-learning/dashboard`, nextUrl.origin));
                 }
             }
             return true;

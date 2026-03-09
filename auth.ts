@@ -8,6 +8,7 @@ import authConfig from "@/auth.config"
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
     ...authConfig,
+    basePath: '/ai-learning/api/auth',
     session: { strategy: "jwt" },
     pages: {
         signIn: "/login",
